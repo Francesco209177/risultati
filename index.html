@@ -128,6 +128,38 @@ tr.tutta td { font-weight: 700; border-top: 0; background: var(--carta2); }
 tr.tutta td:first-child { border-radius: 8px 0 0 8px; padding-left: 8px; }
 tr.tutta td:last-child { border-radius: 0 8px 8px 0; padding-right: 8px; }
 tr.tutta small { display: block; font-weight: 400; color: var(--testo3); font-size: 11px; }
+button:disabled { opacity: 0.35; cursor: default; }
+.giorni { display: flex; align-items: center; gap: 6px; margin: 10px 0 2px; }
+.giorni select { flex: 1; min-width: 0; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--bordo); background: var(--carta2); color: var(--testo); }
+.freccia { padding: 4px 13px; font-size: 20px; line-height: 1.1; border-color: var(--bordo); color: var(--testo); }
+.avviso button { margin-left: auto; font-size: 12px; padding: 3px 9px; border-color: var(--bordo); color: var(--testo); white-space: nowrap; }
+.piu { display: block; width: 100%; margin-top: 6px; font-size: 13px; padding: 6px 10px; border-color: var(--bordo); color: var(--testo2); }
+tr.tocca { cursor: pointer; }
+tr.tocca td:first-child { text-decoration: underline dotted var(--testo3); text-underline-offset: 3px; }
+tr.scelto td { background: var(--carta2); font-weight: 700; }
+/* Sul PC: i due desk affiancati, come due finestre dell'applicazione. */
+@media (min-width: 980px) {
+  body { max-width: 1240px; padding-left: 20px; padding-right: 20px; }
+  #desk { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .desk { margin-bottom: 0; }
+}
+/* I tasti che passano da Telegram: link, non moduli. Il sito non manda niente da sé. */
+.tasto { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1.3; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--bordo); color: var(--testo); background: var(--carta); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.tasto.rosso { border-color: var(--giu); color: var(--giu); }
+.tasto.pieno { display: block; text-align: center; font-size: 14px; padding: 9px 12px; border-radius: 10px; background: var(--su); border-color: var(--su); color: #fff; margin-top: 12px; }
+.tasto.lungo { display: block; text-align: center; font-size: 13px; padding: 6px 10px; border-radius: 10px; margin-top: 6px; color: var(--testo2); }
+h3.con-tasto { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.strategia { background: var(--carta2); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+.strategia p { margin: 0 0 4px; }
+.strategia p:last-child { margin-bottom: 0; }
+.strategia span { color: var(--testo3); }
+.in-attesa { background: var(--avviso-fondo); border-radius: 10px; padding: 9px 11px; font-size: 13px; margin-top: 6px; display: flex; gap: 8px; align-items: center; }
+.in-attesa span { flex: 1; }
+.scegli { border: 1px solid var(--bordo); border-radius: 12px; padding: 4px 11px 11px; margin-top: 8px; }
+.scegli label { display: block; font-size: 12px; color: var(--testo3); margin: 10px 0 4px; }
+.scegli select { width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--bordo); background: var(--carta2); color: var(--testo); }
+.scegli .idea { font-size: 12px; color: var(--testo2); margin: 4px 2px 0; }
+.scegli .nota { font-size: 12px; color: var(--testo3); margin: 8px 2px 0; }
 footer { text-align: center; font-size: 12px; color: var(--testo3); margin-top: 16px; }
 </style>
 </head>
@@ -138,7 +170,7 @@ footer { text-align: center; font-size: 12px; color: var(--testo3); margin-top: 
 </header>
 <section class="porta" id="porta" hidden>
   <h1>Risultati del desk</h1>
-  <p id="portaPerche">Per vedere i risultati serve un link col codice: chiedilo al bot del sito su Telegram con /codice, poi tocca il link che ti manda.</p>
+  <p id="portaPerche">Per vedere i risultati serve un link col codice: chiedilo al bot del sito su Telegram con /codice (o con /email, se lo vuoi per email), poi tocca il link. Ogni link vale due ore.</p>
   <form id="portaForm">
     <label for="portaCodice">Oppure incolla qui il link (o solo il codice)</label>
     <div class="campo"><input id="portaCodice" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="submit">Apri</button></div>
@@ -146,7 +178,7 @@ footer { text-align: center; font-size: 12px; color: var(--testo3); margin-top: 
 </section>
 <div class="chiave" id="chiave" hidden><span id="chiaveTesto"></span><button type="button" id="esci">Esci</button></div>
 <main id="desk"></main>
-<footer>Solo lettura: da qui non parte nessun ordine e non si tocca nessun conto.<br>I dati arrivano cifrati: senza un link valido non si leggono.</footer>
+<footer>Solo portafogli di prova, nessun conto vero. Il sito non manda niente da solo: i tasti «Chiudi» e «Cambia strategia» aprono il tuo Telegram, e il bot accetta solo la tua chat.<br>I dati arrivano cifrati: senza un link valido non si leggono.</footer>
 <script>
 "use strict";
 const REPO = "Francesco209177/risultati";
@@ -170,9 +202,13 @@ const prezzo = (x) => (x == null ? "–" : x < 10 ? n3.format(x) : n2.format(x))
 const ora = (t) => (t == null ? "–" : ore.format(new Date(t)));
 const giorno = (g) => giorni.format(new Date(g + "T12:00:00Z"));
 const AMBITO = { vivo: "desk dal vivo (simulato)", automatica: "prova automatica" };
-const MOTIVO = { obiettivo: "obiettivo preso", stop: "stop preso", regola: "regola d'uscita", chiusura: "chiusura di fine giornata", emergenza: "uscita d'emergenza", a_mano: "chiusa dalla piattaforma" };
+const MOTIVO = { obiettivo: "obiettivo preso", stop: "stop preso", regola: "regola d'uscita", chiusura: "chiusura di fine giornata", emergenza: "uscita d'emergenza", a_mano: "chiusa a mano" };
 const QUANTE = 10;
-const S = { codice: null, fino: null, e: null, letto: null, copia: false, errori: 0, tentativi: 0, aperto: false, tocco: new Map(), timer: null };
+const S = { codice: null, fino: null, e: null, letto: null, copia: false, errori: 0, tentativi: 0, aperto: false, tocco: new Map(), timer: null,
+  /** i giorni passati, aperti con la chiave arrivata nei dati; quale giorno guarda ogni desk; dove si vedono tutte le operazioni */
+  storico: null, caricoStorico: false, erroreStorico: null, vista: new Map(), tutte: new Set(),
+  /** il pannello «Cambia strategia» aperto, e quello che ci hai scelto: restano anche quando arrivano dati nuovi */
+  cambia: new Set(), scelte: new Map() };
 const $ = (id) => document.getElementById(id);
 
 // apri:inizio
@@ -202,7 +238,35 @@ async function apri(busta, codice) {
   }
   return null;
 }
+/** I giorni passati: una chiave sola, quella che arriva dentro ai dati. */
+async function apriStorico(busta, k) {
+  if (!busta || busta.v !== 1 || !busta.iv || !busta.dati) return null;
+  try {
+    const chiave = await crypto.subtle.importKey("raw", daB64(k), "AES-GCM", false, ["decrypt"]);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: daB64(busta.iv) }, chiave, daB64(busta.dati))));
+  } catch {
+    return null;
+  }
+}
 // apri:fine
+
+// comandi:inizio
+// I tasti del sito aprono Telegram sul bot del sito con «/start <carico>»: il bot lo legge (daSito in sito.ts) e
+// accetta solo la tua chat. Titoli e nomi viaggiano in base64url, perché in un carico ci stanno solo lettere, cifre, - e _.
+const SIGLA_MODO = { long: "l", short: "s", insieme: "i" };
+function inB64(t) {
+  return btoa(String(t)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function caricoChiudi(desk, titolo) {
+  return "c-" + desk + (titolo ? "-" + inB64(titolo) : "");
+}
+function caricoRegole(desk, cosa) {
+  return typeof cosa === "string" ? "r-" + desk + "-" + cosa : "r-" + desk + "-" + SIGLA_MODO[cosa.modo] + "-" + cosa.uscita + "-" + inB64(cosa.ingresso);
+}
+function linkBot(bot, carico) {
+  return /^[A-Za-z0-9_]{3,40}$/.test(String(bot || "")) && /^[A-Za-z0-9_-]{1,64}$/.test(carico) ? "https://t.me/" + bot + "?start=" + carico : null;
+}
+// comandi:fine
 
 /** Il codice da un link intero o da solo: 22 lettere. */
 function codiceDa(testo) {
@@ -227,9 +291,9 @@ function el(tag, attr, ...figli) {
  * La busta da GitHub: dalla sua API è sempre l'ultima, ma senza login GitHub ne concede 60 all'ora per rete. Se dice
  * basta, la copia dei file grezzi, che può essere indietro di qualche minuto.
  */
-async function prendiBusta() {
+async function prendiFile(ramo, file) {
   try {
-    const r = await fetch("https://api.github.com/repos/" + REPO + "/contents/dati.json?ref=dati", { cache: "no-cache", headers: { accept: "application/vnd.github.raw+json" } });
+    const r = await fetch("https://api.github.com/repos/" + REPO + "/contents/" + file + "?ref=" + ramo, { cache: "no-cache", headers: { accept: "application/vnd.github.raw+json" } });
     if (r.status === 404) return { busta: null, copia: false };
     if (r.ok) {
       const x = await r.json();
@@ -239,10 +303,33 @@ async function prendiBusta() {
   } catch {
     // proviamo la copia
   }
-  const r = await fetch("https://raw.githubusercontent.com/" + REPO + "/dati/dati.json", { cache: "no-store" });
+  const r = await fetch("https://raw.githubusercontent.com/" + REPO + "/" + ramo + "/" + file, { cache: "no-store" });
   if (r.status === 404) return { busta: null, copia: true };
   if (!r.ok) throw new Error("risposta " + r.status);
   return { busta: await r.json(), copia: true };
+}
+const prendiBusta = () => prendiFile("dati", "dati.json");
+
+/**
+ * I giorni passati: si prendono una volta per chiave. La chiave cambia solo quando si aggiunge un giorno; se il file
+ * non è ancora quello della chiave nuova, si riprova con la lettura dopo.
+ */
+async function caricaStorico() {
+  const k = S.e && S.e.storico && S.e.storico.k;
+  if (!k || (S.storico && S.storico.k === k) || S.caricoStorico) return;
+  S.caricoStorico = true;
+  try {
+    const { busta } = await prendiFile("storico", "storico.json");
+    const dati = busta ? await apriStorico(busta, k) : null;
+    if (dati && S.e && S.e.storico && S.e.storico.k === k) {
+      S.storico = { k, dati };
+      S.erroreStorico = null;
+    } else if (!dati) S.erroreStorico = "i giorni passati arrivano tra poco";
+  } catch {
+    S.erroreStorico = "GitHub non risponde: i giorni passati arrivano appena torna";
+  }
+  S.caricoStorico = false;
+  disegnaDesk(false);
 }
 
 function programma(ms) {
@@ -280,6 +367,10 @@ function chiudi(perche) {
   S.fino = null;
   S.e = null;
   S.aperto = false;
+  S.storico = null;
+  S.vista.clear();
+  S.cambia.clear();
+  S.scelte.clear();
   clearTimeout(S.timer);
   try { sessionStorage.removeItem(MEMORIA); } catch {}
   $("desk").replaceChildren();
@@ -298,7 +389,7 @@ function usa(codice) {
 
 async function leggi() {
   if (!S.codice) return;
-  if (S.fino && Date.now() >= S.fino) return chiudi("Il link è scaduto alle " + ora(S.fino) + ". Chiedine uno nuovo al bot del sito con /codice.");
+  if (S.fino && Date.now() >= S.fino) return chiudi("Il link è scaduto alle " + ora(S.fino) + ". Chiedine uno nuovo al bot del sito con /codice o /email.");
   let preso;
   try {
     preso = await prendiBusta();
@@ -317,7 +408,7 @@ async function leggi() {
       return programma(RIPROVA_MS);
     }
     const nessuno = preso.busta && Array.isArray(preso.busta.chiavi) && preso.busta.chiavi.length === 0;
-    return chiudi((nessuno ? "Adesso non c'è nessun link aperto" : "Questo link non vale più: è scaduto o è stato chiuso con /basta") + ". Chiedine uno nuovo al bot del sito con /codice.");
+    return chiudi((nessuno ? "Adesso non c'è nessun link aperto" : "Questo link non vale più: è scaduto o è stato chiuso con /basta") + ". Chiedine uno nuovo al bot del sito con /codice o /email.");
   }
   S.aperto = true;
   S.tentativi = 0;
@@ -326,8 +417,9 @@ async function leggi() {
   S.copia = preso.copia;
   S.letto = Date.now();
   $("porta").hidden = true;
-  disegnaDesk();
+  disegnaDesk(false);
   disegnaCollegamento();
+  caricaStorico();
   programma(Math.min(OGNI_MS, Math.max(1000, S.fino - Date.now())));
 }
 
@@ -385,11 +477,27 @@ function curva(d) {
   return el("div", {}, box, nota);
 }
 
-function posizione(p, v) {
+/**
+ * Un tasto che apre Telegram sul bot del sito, dopo un «sei sicuro?». Su Telegram poi si tocca «Avvia»: è quello il
+ * tocco che manda la richiesta.
+ */
+function tastoBot(testo, carico, domanda, classi) {
+  const href = linkBot(S.e && S.e.bot, carico);
+  if (!href) return null;
+  const a = el("a", { class: "tasto" + (classi ? " " + classi : ""), href, target: "_blank", rel: "noopener noreferrer" }, testo);
+  a.addEventListener("click", (ev) => { if (!confirm(domanda + "\n\nSi apre Telegram, sul bot del sito: tocca «Avvia» per mandare la richiesta.")) ev.preventDefault(); });
+  return a;
+}
+
+/** I tasti «Chiudi» solo sulla giornata in corso, a borsa aperta, e se il sito conosce il suo bot. */
+const siChiude = (d, g) => !g && d.mercato.aperto && d.giorno === d.oggi && Boolean(S.e && S.e.bot);
+
+function posizione(p, v, d) {
   const livelli = [p.stop != null ? "stop " + prezzo(p.stop) : "", p.obiettivo != null ? "obiettivo " + prezzo(p.obiettivo) : "", "dentro dalle " + ora(p.dalle)].filter(Boolean).join(" · ");
+  const tasto = d ? tastoBot("Chiudi", caricoChiudi(d.id, p.titolo), "Chiudere " + p.titolo + " (" + p.verso + ") su " + d.nome + "? Le altre posizioni restano aperte.", "rosso") : null;
   return el("li", {},
     el("div", { class: "r1" }, el("span", { class: "verso " + p.verso }, p.verso.toUpperCase()), el("b", {}, p.titolo),
-      el("span", { class: "ris " + classe(p.risultato) }, soldi(p.risultato, v))),
+      el("span", { class: "ris " + classe(p.risultato) }, soldi(p.risultato, v)), tasto),
     el("div", { class: "r2" }, n0.format(p.quantita) + " × " + prezzo(p.carico) + " · " + pct(p.percento)),
     el("div", { class: "r3" }, livelli));
 }
@@ -403,59 +511,211 @@ function operazione(o, v) {
     el("span", { class: "dettaglio" }, (o.entrata != null ? prezzo(o.entrata) + " → " : "uscita a ") + prezzo(o.uscita) + (motivo ? " · " + motivo : "")));
 }
 
-/** Le ultime giornate, una riga ciascuna, e in cima tutta la prova dall'inizio. */
-function giornate(d) {
+/** Le ultime giornate, una riga ciascuna, e in cima tutta la prova dall'inizio. Toccando una giornata la si apre. */
+function giornate(d, mostrato) {
   const v = d.valuta;
   const t = d.tutta;
   if (!t || !t.giornate) return null;
+  const apribili = new Set(giorniDi(d));
+  const riga = (g, ...celle) => {
+    const tr = el("tr", { class: (apribili.has(g.giorno) ? "tocca" : "") + (g.giorno === mostrato ? " scelto" : "") }, ...celle);
+    if (apribili.has(g.giorno)) tr.addEventListener("click", () => { vai(d, g.giorno); tr.closest(".desk").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    return tr;
+  };
   const corpo = el("tbody", {},
     el("tr", { class: "tutta" },
       el("td", {}, "Tutta la prova", el("small", {}, t.giornate + (t.giornate === 1 ? " giornata" : " giornate"))),
       el("td", { class: "n " + classe(t.risultato) }, soldi(t.risultato, v)),
       el("td", { class: "n" }, t.chiuse ? t.vinte + " su " + t.chiuse : "–")),
-    ...d.giornate.map((g) => el("tr", {},
+    ...d.giornate.map((g) => riga(g,
       el("td", {}, giorno(g.giorno)),
       el("td", { class: "n " + classe(g.risultato) }, g.chiuse ? soldi(g.risultato, v) : "–"),
       el("td", { class: "n" }, g.chiuse ? g.vinte + " su " + g.chiuse : "nessuna"))));
   return el("div", {},
-    el("h3", {}, "Le ultime giornate"),
+    el("h3", {}, "Le ultime giornate", apribili.size > 1 ? el("span", { class: "vuoto" }, " · tocca un giorno per aprirlo") : ""),
     el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "giornata"), el("th", { class: "n" }, "incassato"), el("th", { class: "n" }, "vinte"))), corpo));
+}
+
+/** I giorni che si possono guardare, dal più recente: quello in alto (oggi o l'ultimo) e quelli passati. */
+function giorniDi(d) {
+  const x = S.storico && S.storico.dati.desk.find((q) => q.id === d.id);
+  return [d.giorno, ...(x ? x.giornate.map((g) => g.giorno) : [])].filter(Boolean);
+}
+
+/** Il giorno passato che si sta guardando su quel desk; null se si guarda quello in alto. */
+function passata(d) {
+  const scelto = S.vista.get(d.id);
+  if (!scelto || scelto === d.giorno || !S.storico) return null;
+  const x = S.storico.dati.desk.find((q) => q.id === d.id);
+  return (x && x.giornate.find((g) => g.giorno === scelto)) || null;
+}
+
+function vai(d, g) {
+  if (!g || g === d.giorno) S.vista.delete(d.id);
+  else S.vista.set(d.id, g);
+  S.tocco.delete(d.id);
+  disegnaDesk();
+}
+
+/** Le frecce e l'elenco dei giorni: come sfogliare un'agenda. */
+function navigatore(d, mostrato) {
+  const giorni = giorniDi(d);
+  const passati = new Map(((S.storico && (S.storico.dati.desk.find((q) => q.id === d.id) || {}).giornate) || []).map((g) => [g.giorno, g]));
+  const i = giorni.indexOf(mostrato);
+  const sel = el("select", { "aria-label": "Il giorno da guardare" }, ...giorni.map((g, j) => {
+    const p = passati.get(g);
+    const nome = j === 0 ? (g === d.oggi ? "Oggi" : giorno(g) + " (l'ultima)") : giorno(g);
+    const o = el("option", { value: g }, nome + " · " + soldi(j === 0 ? d.risultato.totale : p.risultato.totale, d.valuta));
+    if (g === mostrato) o.selected = true;
+    return o;
+  }));
+  if (S.e.storico && !S.storico) sel.append(el("option", { disabled: "" }, S.caricoStorico ? "carico i giorni passati…" : S.erroreStorico || "carico i giorni passati…"));
+  else if (giorni.length === 1) sel.append(el("option", { disabled: "" }, "nessun giorno passato, per ora"));
+  sel.addEventListener("change", () => vai(d, sel.value));
+  const prima = el("button", { type: "button", class: "freccia", "aria-label": "Il giorno prima", title: "Il giorno prima" }, "‹");
+  prima.disabled = i < 0 || i >= giorni.length - 1;
+  prima.addEventListener("click", () => vai(d, giorni[i + 1]));
+  const dopo = el("button", { type: "button", class: "freccia", "aria-label": "Il giorno dopo", title: "Il giorno dopo" }, "›");
+  dopo.disabled = i <= 0;
+  dopo.addEventListener("click", () => vai(d, giorni[i - 1]));
+  return el("div", { class: "giorni" }, prima, sel, dopo);
+}
+
+/** La strategia di adesso in parole, e il cambio che aspetta la fine della giornata. */
+function inParole(s) {
+  const m = S.e.menu || { ingressi: [], uscite: [] };
+  const i = m.ingressi.find((x) => x.nome === s.ingresso);
+  const u = m.uscite.find((x) => x.codice === s.uscita);
+  return { ingresso: i ? i.idea : s.ingresso, uscita: u ? u.nome : s.uscita, modo: s.modo === "insieme" ? "long e short insieme" : s.modo === "long" ? "solo long" : "solo short" };
+}
+
+/** «Strategia»: quella di adesso e, se il sito conosce il suo bot, il pannello per sceglierne un'altra dal menu. */
+function strategia(d) {
+  const st = d.strategia;
+  if (!st) return null;
+  const pezzi = [];
+  const aperto = S.cambia.has(d.id);
+  const menu = S.e.menu;
+  const conBot = Boolean(linkBot(S.e.bot, "x"));
+  let apri = null;
+  if (conBot && menu && menu.ingressi.length) {
+    apri = el("button", { type: "button", class: "tasto" }, aperto ? "Chiudi il pannello" : "Cambia strategia");
+    apri.addEventListener("click", () => { if (aperto) S.cambia.delete(d.id); else S.cambia.add(d.id); disegnaDesk(); });
+  }
+  pezzi.push(el("h3", { class: "con-tasto" }, el("span", {}, "Strategia"), apri));
+  if (st.attuale) {
+    const p = inParole(st.attuale);
+    pezzi.push(el("div", { class: "strategia" },
+      el("p", {}, el("span", {}, "Ingresso: "), p.ingresso),
+      el("p", {}, el("span", {}, "Uscita: "), p.uscita),
+      el("p", {}, el("span", {}, "Verso: "), p.modo)));
+  } else {
+    pezzi.push(el("div", { class: "strategia" }, el("p", {}, st.errore ? "Il file delle regole non si legge: " + st.errore : "Regole scritte a mano, non una voce del menu" + (st.nomi.length ? ": " + st.nomi.join(", ") : "") + ".")));
+  }
+  if (st.inAttesa) {
+    const c = st.inAttesa;
+    const cosa = c.tipo === "indietro" ? "rimettere le regole di prima" : (() => { const p = inParole(c); return p.ingresso + "; uscita: " + p.uscita + "; " + p.modo; })();
+    pezzi.push(el("div", { class: "in-attesa" }, el("span", {}, "In attesa (chiesto alle " + ora(c.chiesta) + "): " + cosa + ". Si mette quando il desk ha finito la giornata."),
+      tastoBot("Annulla", caricoRegole(d.id, "annulla"), "Annullare il cambio di strategia in attesa su " + d.nome + "?")));
+  }
+  if (aperto && conBot && menu) {
+    const s = S.scelte.get(d.id) || Object.assign({ ingresso: menu.ingressi[0].nome, uscita: menu.uscite[0].codice, modo: "insieme" }, st.attuale || {});
+    S.scelte.set(d.id, s);
+    const scelta = (valori, valore, cambia) => {
+      const sel = el("select", {}, ...valori.map(([v, t]) => { const o = el("option", { value: v }, t); if (v === valore) o.selected = true; return o; }));
+      sel.addEventListener("change", () => { cambia(sel.value); disegnaDesk(); });
+      return sel;
+    };
+    const p = inParole(s);
+    const uguale = st.attuale && st.attuale.ingresso === s.ingresso && st.attuale.uscita === s.uscita && st.attuale.modo === s.modo;
+    const manda = uguale ? el("p", { class: "nota" }, "È la strategia che c'è già: cambia almeno una voce.")
+      : tastoBot("Manda la nuova strategia", caricoRegole(d.id, s), "Mettere su " + d.nome + " questa strategia?\n\nIngresso: " + p.ingresso + "\nUscita: " + p.uscita + "\nVerso: " + p.modo, "pieno");
+    pezzi.push(el("div", { class: "scegli" },
+      el("label", {}, "Ingresso"),
+      scelta(menu.ingressi.map((i) => [i.nome, i.nome]), s.ingresso, (v) => { s.ingresso = v; }),
+      el("p", { class: "idea" }, p.ingresso),
+      el("label", {}, "Uscita"),
+      scelta(menu.uscite.map((u) => [u.codice, u.codice + " · " + u.nome]), s.uscita, (v) => { s.uscita = v; }),
+      el("label", {}, "Verso"),
+      scelta([["insieme", "long e short insieme"], ["long", "solo long"], ["short", "solo short"]], s.modo, (v) => { s.modo = v; }),
+      manda,
+      el("p", { class: "nota" }, "Sono le stesse voci di «bun ricerca/metti.ts»: cambia solo la parte delle regole d'ingresso e d'uscita, titoli e limiti restano. Prima si salva una copia; il cambio si mette quando il desk ha finito la giornata, e poi la prova riparte da sola."),
+      st.indietro ? tastoBot("Rimetti le regole di prima", caricoRegole(d.id, "indietro"), "Rimettere su " + d.nome + " le regole di prima (l'ultima copia salvata)?", "lungo") : null));
+  }
+  return el("div", {}, ...pezzi);
+}
+
+/** Le operazioni chiuse: le prime dieci, e le altre a richiesta. */
+function chiuse(d, x, titolo) {
+  const chiave = d.id + ":" + x.giorno;
+  const tutte = S.tutte.has(chiave);
+  const ops = x.operazioni;
+  const pezzi = [el("h3", {}, titolo)];
+  if (!ops.length) return el("div", {}, ...pezzi, el("p", { class: "vuoto" }, "Nessuna operazione chiusa."));
+  pezzi.push(el("ul", { class: "operazioni" }, ...(tutte ? ops : ops.slice(0, QUANTE)).map((o) => operazione(o, d.valuta))));
+  if (ops.length > QUANTE) {
+    const b = el("button", { type: "button", class: "piu" }, tutte ? "Mostra solo le ultime " + QUANTE : "Mostra tutte (" + ops.length + ")");
+    b.addEventListener("click", () => { if (tutte) S.tutte.delete(chiave); else S.tutte.add(chiave); disegnaDesk(); });
+    pezzi.push(b);
+  }
+  return el("div", {}, ...pezzi);
 }
 
 function carta(d) {
   const v = d.valuta;
-  const r = d.risultato;
-  const quale = !d.giorno || d.giorno === d.oggi ? "Oggi" : "Giornata di " + giorno(d.giorno);
+  const g = passata(d);
+  // un giorno passato ha gli stessi conti di oggi, fermi alla fine di quel giorno
+  const x = g ? Object.assign({}, d, g) : d;
+  const r = x.risultato;
+  const quale = g ? "Giornata di " + giorno(g.giorno) : !d.giorno || d.giorno === d.oggi ? "Oggi" : "Giornata di " + giorno(d.giorno);
   const sulCapitale = d.capitale ? pct((r.totale / d.capitale) * 100) + " sul capitale" : "";
+  let avviso;
+  if (g) {
+    const torna = el("button", { type: "button" }, d.giorno === d.oggi ? "Torna a oggi" : "Torna all'ultima");
+    torna.addEventListener("click", () => vai(d, null));
+    avviso = el("div", { class: "avviso" }, el("i"), el("span", {}, "Giorno passato: i conti come erano a fine giornata."), torna);
+  } else avviso = el("div", { class: "avviso " + d.avviso.tipo }, el("i"), el("span", {}, d.avviso.testo));
   const pezzi = [
     el("div", { class: "riga1" }, el("h2", {}, el("i", { class: "punto" }), d.nome), el("span", { class: "pill" + (d.mercato.aperto ? " aperta" : "") }, d.mercato.aperto ? "Borsa aperta" : "Borsa chiusa")),
     el("p", { class: "mercato" }, d.mercato.perche + (d.ambito ? " · " + (AMBITO[d.ambito] || d.ambito) : "")),
-    el("div", { class: "avviso " + d.avviso.tipo }, el("i"), el("span", {}, d.avviso.testo)),
+    avviso,
   ];
   if (d.giorno) {
     pezzi.push(
+      navigatore(d, x.giorno),
       el("div", { class: "oggi" },
         el("span", { class: "etichetta" }, quale),
         el("div", { class: "grande " + classe(r.totale) }, soldi(r.totale, v)),
-        el("div", { class: "sotto" }, [sulCapitale, "incassato " + soldi(r.incassato, v), d.posizioni.length ? "in corso " + soldi(r.inCorso, v) : ""].filter(Boolean).join(" · "))),
+        el("div", { class: "sotto" }, [sulCapitale, "incassato " + soldi(r.incassato, v), x.posizioni.length ? (g ? "ancora aperte " : "in corso ") + soldi(r.inCorso, v) : ""].filter(Boolean).join(" · "))),
       el("div", { class: "cifre" },
-        el("div", {}, el("span", {}, "Patrimonio"), el("b", {}, tondi(d.patrimonio, v))),
-        el("div", {}, el("span", {}, "Aperte"), el("b", {}, String(d.posizioni.length))),
-        el("div", {}, el("span", {}, "Vinte"), el("b", {}, d.chiuse ? d.vinte + " su " + d.chiuse : "–"))),
-      curva(d),
-      el("h3", {}, "Posizioni aperte"),
-      d.posizioni.length ? el("ul", { class: "posizioni" }, ...d.posizioni.map((p) => posizione(p, v))) : el("p", { class: "vuoto" }, "Nessuna posizione aperta."),
-      el("h3", {}, d.giorno === d.oggi ? "Chiuse oggi" : "Chiuse quel giorno"),
-      d.operazioni.length ? el("ul", { class: "operazioni" }, ...d.operazioni.slice(0, QUANTE).map((o) => operazione(o, v))) : el("p", { class: "vuoto" }, "Nessuna operazione chiusa."),
-      d.operazioni.length > QUANTE ? el("p", { class: "vuoto" }, (d.operazioni.length - QUANTE === 1 ? "e un'altra" : "e altre " + (d.operazioni.length - QUANTE)) + " prima.") : "",
-      giornate(d));
+        el("div", {}, el("span", {}, g ? "Patrimonio a fine giornata" : "Patrimonio"), el("b", {}, tondi(x.patrimonio, v))),
+        el("div", {}, el("span", {}, g ? "Rimaste aperte" : "Aperte"), el("b", {}, String(x.posizioni.length))),
+        el("div", {}, el("span", {}, "Vinte"), el("b", {}, x.chiuse ? x.vinte + " su " + x.chiuse : "–"))),
+      curva(x),
+      el("h3", { class: "con-tasto" }, el("span", {}, g ? "Rimaste aperte a fine giornata" : "Posizioni aperte"),
+        siChiude(d, g) && x.posizioni.length > 1 ? tastoBot("Chiudi tutte", caricoChiudi(d.id, null), "Chiudere tutte le " + x.posizioni.length + " posizioni aperte su " + d.nome + "?", "rosso") : null),
+      x.posizioni.length ? el("ul", { class: "posizioni" }, ...x.posizioni.map((p) => posizione(p, v, siChiude(d, g) ? d : null))) : el("p", { class: "vuoto" }, g ? "Nessuna: a fine giornata era tutto chiuso." : "Nessuna posizione aperta."),
+      chiuse(d, x, !g && d.giorno === d.oggi ? "Chiuse oggi" : "Chiuse quel giorno"),
+      giornate(d, x.giorno));
   }
+  if (!g) pezzi.push(strategia(d));
   return el("section", { class: "desk", style: "--colore: var(--" + (d.id === "nasdaq" ? "nasdaq" : "milano") + ")" }, ...pezzi);
 }
 
-function disegnaDesk() {
+/**
+ * Ridisegna i desk. Quando arrivano dati nuovi (adesso = false) e stai scegliendo una voce nel pannello della
+ * strategia, si aspetta che tu abbia finito: ridisegnare chiuderebbe l'elenco sotto il dito.
+ */
+function disegnaDesk(adesso = true) {
+  const scegli = document.activeElement && document.activeElement.closest && document.activeElement.closest(".scegli");
+  if (!adesso && scegli) {
+    S.rimandato = true;
+    return;
+  }
+  S.rimandato = false;
   if (S.e) $("desk").replaceChildren(...S.e.desk.map(carta));
 }
+document.addEventListener("focusout", () => setTimeout(() => { if (S.rimandato) disegnaDesk(false); }, 0));
 
 // Se la pagina si ridisegna mentre il dito è sulla linea, il dito che si alza va sentito comunque.
 for (const tipo of ["pointerup", "pointercancel"]) document.addEventListener(tipo, () => { if (S.tocco.size) { S.tocco.clear(); disegnaDesk(); } });
